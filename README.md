@@ -10,3 +10,6 @@ MYSQL을 연동해서 user id, name 나오게 하는 것
 중간에 잘 안되서 다시 유튜브와 AI를 통해서 문제점을 파악함. mysql 연동을 놓쳐서 아예 못했었고 지금은 run 실행하는 것까지 해서 userlist 잘 나오게 만들었다!
 
 src/main/resources/static/images/4class.png
+
+
+## 5주차 수업 내용
