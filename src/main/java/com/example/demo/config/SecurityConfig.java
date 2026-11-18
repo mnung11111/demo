@@ -34,6 +34,7 @@ public class SecurityConfig {
                 //.requestMatchers("/admin/**").hasRole("ADMIN") // [6주차] 관리자만
                 .requestMatchers("/admin/**","/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/board", "/board/{id:\\d+}").permitAll() // 게시판 목록·상세 : 누구나
+                .requestMatchers("/uploads/**").permitAll() // [11주차] 포스터 이미지 : 누구나 (올리기는 글쓰기라서 로그인)
                 .requestMatchers("/api/hello").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form // 2. 폼 로그인 설정 (인증)
