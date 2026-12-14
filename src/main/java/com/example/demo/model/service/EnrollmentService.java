@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +43,12 @@ public class EnrollmentService {
         Member member = memberRepository.findByUsername(username)
             .orElseThrow(() -> new IllegalStateException("회원이 존재하지 않습니다."));
         for (Long postId : postIds) {
-            Post post = postRepository.findById(postId)
+            Post post = postRepository.findByIdForUpdate(postId) // [13주차] 단계 3 : 잠그고 읽는다 (다른 신청은 줄 서서 기다린다)
+            //Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalStateException("삭제된 모집글이 바구니에 있습니다."));
+            if (!post.isRecruit()) { // [13주차] 단계1 : API 는화면(담기버튼)을거치지않는다→ 서버에서다시검사
+                throw new IllegalStateException("모집글이아닙니다: " + post.getTitle());
+            }
             if (enrollmentRepository.existsByMemberAndPost(member, post)) {
                 throw new IllegalStateException("이미 신청한 모집글입니다 : " + post.getTitle());
             }
@@ -54,7 +59,11 @@ public class EnrollmentService {
             enrollment.setMember(member);
             enrollment.setPost(post);
             enrollment.setCreatedAt(LocalDateTime.now());
+        try{
             enrollmentRepository.save(enrollment); // ① INSERT 신청 내역
+        } catch (DataIntegrityViolationException e) { // [13주차] 단계4 : UNIQUE 위반= 같은신청이동시에들어왔다
+            throw new IllegalStateException("이미신청한모집글입니다: " + post.getTitle());
+        }
             post.setAppliedCount(post.getAppliedCount() + 1);
             postRepository.save(post); // ② UPDATE 신청 인원 + 1 (남은 자리 - 1)
             eventPublisher.publishEvent(SeatMessage.from(post)); // [12주차] 단계 3 : 이벤트만 던진다 (커밋되면 RealtimeNotifier 가 보낸다)
